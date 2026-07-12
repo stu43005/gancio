@@ -2,7 +2,7 @@ import { Op, col, where, fn } from '@sequelize/core'
 import { useLogger } from '../lib/logger'
 import { Tag, Event } from './db'
 import { publicSettings } from './settings'
-import slugify from 'slugify'
+import { cjkSlugify } from '../lib/slug'
 const log = useLogger('tags')
 
 /**
@@ -54,13 +54,12 @@ export async function cleanOrphanTags() {
   })
 }
 
-// normalize tags for consistent case/accent-insensitive matching (optional)
-slugify.extend({ '$': '', '%': '', ',': '', ':': '', '!': '', '?': '', '#': '' })
+// normalize tags for consistent case/accent-insensitive matching.
+// cjkSlugify keeps CJK / non-Latin characters (which slugify's strict mode
+// would drop, collapsing every such tag to '' and colliding them together).
 export function normalizeTag(tag: string) {
-  return slugify(tag, {
+  return cjkSlugify(tag, {
     replacement: '',
-    trim: true,
-    strict: true,
     lower: true,
     locale: publicSettings.instance_locale
   })

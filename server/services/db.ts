@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
-import slugify from 'slugify'
+import { cjkSlugify } from '../lib/slug'
 import { Umzug, SequelizeStorage } from 'umzug'
 import { useLogger } from '../lib/logger'
 
@@ -381,7 +381,7 @@ export class Event extends Model<
   @BeforeCreate
   static async generateSlug(event: Event) {
     if (event.title && !event.slug) {
-      const baseSlug = slugify(event.title, { lower: true, strict: true })
+      const baseSlug = cjkSlugify(event.title, { lower: true })
       let slug = baseSlug
       let count = 1
 
@@ -809,7 +809,7 @@ export class Page extends Model<
   @BeforeCreate
   static async generateSlug(page: Page) {
     if (page.title && !page.slug) {
-      const baseSlug = slugify(page.title, { lower: true, strict: true })
+      const baseSlug = cjkSlugify(page.title, { lower: true })
       let slug = baseSlug
       let count = 1
 
