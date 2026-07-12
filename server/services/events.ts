@@ -536,6 +536,16 @@ export function eventToAP(event: Event) {
       'https://w3id.org/fep/8a8e',
       'https://w3id.org/security/v1',
       {
+        toot: 'http://joinmastodon.org/ns#',
+
+        // focal point - https://docs.joinmastodon.org/spec/activitypub/#focalPoint
+        // must be defined here, otherwise jsonld canonize (safe mode) drops the
+        // `_:focalPoint` blank node predicate and LD signing fails
+        focalPoint: {
+          '@container': '@list',
+          '@id': 'toot:focalPoint'
+        },
+
         quote: 'https://w3id.org/fep/044f#quote',
         canQuote: 'gts:canQuote',
         automaticApproval: 'gts:automaticApproval',
