@@ -263,13 +263,18 @@ export async function upsertEvent(payload: unknown, user?: InferAttributes<User>
 
   // do we have an image?
   const tmpMedia = await setEventMedia(eventPayload)
+  // On update, a bare-filename `image_url` (i.e. no new upload and not an http
+  // url to (re)fetch) means "keep the existing image". Don't overwrite media
+  // with null in that case, otherwise updating an event wipes its thumbnail.
+  // Media is only cleared when neither `image` nor `image_url` is provided.
+  const keepExistingImage = !tmpMedia && !eventPayload.image && Boolean(eventPayload.image_url)
   const media = tmpMedia ? [tmpMedia] : null
 
   if (event) {
     event = await event.update({
       ...eventPayload,
       ...(place?.id != null && { placeId: place.id }),
-      media
+      ...(keepExistingImage ? {} : { media })
     }).catch((e) => {
       throw createError({ statusCode: 500, message: e.message })
     })
