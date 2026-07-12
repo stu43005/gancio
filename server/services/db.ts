@@ -69,8 +69,28 @@ export async function connect() {
     log.info(`Connecting to ${config.db.dialect} host: ${config.db.host}:${config.db.port} database: ${config.db.database}`)
   }
 
+  const dbOptions = { ...config.db } as Options<AbstractDialect>
+
+  // @sequelize/sqlite3 has no built-in WAL option, so enable WAL and a few sane
+  // pragmas on every connection through the afterConnect hook. WAL lets readers
+  // and the single writer run concurrently and avoids "database is locked"
+  // errors (e.g. while a backup reads the file).
+  if (config.db.dialect === 'sqlite3') {
+    dbOptions.hooks = {
+      async afterConnect(connection) {
+        const conn = connection as unknown as { run(sql: string, cb: (err: Error | null) => void): void }
+        const run = (pragma: string) => new Promise<void>((resolve, reject) => {
+          conn.run(pragma, err => (err ? reject(err) : resolve()))
+        })
+        await run('PRAGMA journal_mode=WAL')
+        await run('PRAGMA busy_timeout=5000')
+        await run('PRAGMA synchronous=NORMAL')
+      }
+    }
+  }
+
   try {
-    sequelize = new Sequelize(config.db as Options<AbstractDialect>)
+    sequelize = new Sequelize(dbOptions)
     await sequelize.authenticate()
     log.info('Connection has been established successfully.')
     sequelize.addModels([Announcement, Place, Event, Tag, User, Instance, APUser, Setting, Collection, Filter, Resource, Page, Notification, Message, OAuthToken])
